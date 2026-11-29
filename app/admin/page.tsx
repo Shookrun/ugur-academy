@@ -24,18 +24,41 @@ export default function AdminLoginPage() {
     setError("")
     setLoading(true)
 
-    const result = await signIn("credentials", {
-      username,
-      password,
-      redirect: false,
-    })
+    try {
+      const result = await signIn("credentials", {
+        username: username.trim(),
+        password,
+        redirect: false,
+      })
 
-    setLoading(false)
+      if (!result?.ok || result.error) {
+        setError("İstifadəçi adı və ya şifrə yanlışdır.")
+        return
+      }
 
-    if (result?.error) {
-      setError("İstifadəçi adı və ya şifrə yanlışdır.")
-    } else {
+      const sessionResponse = await fetch("/api/auth/session", {
+        cache: "no-store",
+        credentials: "same-origin",
+      })
+      const sessionData: unknown = await sessionResponse.json().catch(() => null)
+      const hasSession =
+        sessionResponse.ok &&
+        typeof sessionData === "object" &&
+        sessionData !== null &&
+        "user" in sessionData &&
+        Boolean(sessionData.user)
+
+      if (!hasSession) {
+        setError("Giriş təsdiqləndi, amma sessiya saxlanmadı. Səhifəni yenilə və yenidən yoxla.")
+        return
+      }
+
       router.replace("/admin/dashboard")
+      router.refresh()
+    } catch {
+      setError("Serverlə əlaqə zamanı xəta baş verdi. Bir qədər sonra yenidən yoxla.")
+    } finally {
+      setLoading(false)
     }
   }
 
