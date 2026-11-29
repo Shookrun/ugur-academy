@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import type { NextAuthConfig } from "next-auth"
 
 export const config: NextAuthConfig = {
+  trustHost: true,
   providers: [
     CredentialsProvider({
       name: "Credentials",
@@ -11,8 +12,8 @@ export const config: NextAuthConfig = {
         password: { label: "Şifrə", type: "password" },
       },
       async authorize(credentials) {
-        const adminUser = process.env.ADMIN_USERNAME ?? "admin"
-        const adminPass = process.env.ADMIN_PASSWORD ?? "Ugur@2024!"
+        const adminUser = process.env.ADMIN_USERNAME?.trim() || "admin"
+        const adminPass = process.env.ADMIN_PASSWORD || "Ugur@2024!"
 
         if (
           credentials?.username === adminUser &&
@@ -32,7 +33,7 @@ export const config: NextAuthConfig = {
     signIn: "/admin",
     error: "/admin",
   },
-  secret: process.env.NEXTAUTH_SECRET ?? "ugur-admin-secret-key-2024",
+  secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || "ugur-admin-secret-key-2024",
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth(config)
