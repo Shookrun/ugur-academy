@@ -4,8 +4,7 @@ import Link from "next/link"
 import { getLiveCourses } from "@/lib/liveCourses"
 import { getCourseTags } from "@/lib/courseTags"
 
-export const dynamic = "force-dynamic"
-export const revalidate = 0
+export const revalidate = 30
 
 export const metadata: Metadata = {
   title: "Bütün Kurslarımız | Uğur Şəxsi İnkişaf Mərkəzi",
