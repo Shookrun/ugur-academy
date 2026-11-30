@@ -15,11 +15,10 @@ export default function PageLoader() {
           clearInterval(interval)
           return 100
         }
-        const step = prev < 50 ? Math.floor(Math.random() * 20) + 15 : Math.floor(Math.random() * 25) + 15
-        const next = prev + step
+        const next = prev + 25
         return next > 100 ? 100 : next
       })
-    }, 50)
+    }, 40)
 
     return () => clearInterval(interval)
   }, [])
@@ -28,11 +27,11 @@ export default function PageLoader() {
     if (progress === 100) {
       const fadeTimer = setTimeout(() => {
         setFadeOut(true)
-      }, 200)
+      }, 100)
 
       const hideTimer = setTimeout(() => {
         setHidden(true)
-      }, 550)
+      }, 280)
 
       return () => {
         clearTimeout(fadeTimer)
