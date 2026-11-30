@@ -197,17 +197,17 @@
 
 /* Bütün əsas content */
 .jestdili-page-animation {
-  animation: jestdili-page-load 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: jestdili-page-load 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Navbar */
 .jestdili-navbar-animation {
-  animation: jestdili-navbar-load 800ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+  animation: jestdili-navbar-load 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Background */
 .jestdili-background-animation {
-  animation: jestdili-bg-load 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: jestdili-bg-load 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .gallery-progress-bar {
