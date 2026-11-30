@@ -23,6 +23,8 @@ interface CourseData {
 
 const COLLECTION_KEY = "courses"
 const CACHE_TTL_MS = 15_000
+/** Keş boşdursa bazanı ən çox bu qədər gözləyirik; gecikərsə statik siyahı göstərilir. */
+const COLD_WAIT_MS = 1_500
 
 /** order-ə görə düzür; order olmayan kurslar öz yerini saxlayır. */
 function sortByOrder(list: CourseData[]): CourseData[] {
@@ -56,9 +58,15 @@ function safeTags(course: CourseData): string[] {
   }
 }
 
-/** Yerli şəkillər Next optimizasiyasından keçir; kənar və data: şəkillər keçmir. */
-function isLocalImage(src: string): boolean {
-  return src.startsWith("/") && !src.startsWith("//")
+/**
+ * Yalnız build zamanı public/ içində olan yerli şəkillər optimizasiyadan keçir.
+ * Sonradan yüklənənlər (/uploads/, /api/), kənar və data: şəkillər keçmir.
+ */
+function shouldOptimize(src: string): boolean {
+  if (!src.startsWith("/") || src.startsWith("//")) return false
+  if (src.startsWith("/uploads/") || src.startsWith("/api/")) return false
+
+  return true
 }
 
 /* ------------------------------------------------------------------ */
@@ -104,7 +112,15 @@ function refreshCourses(): Promise<CourseData[]> {
   return promise
 }
 
-/** Keş boşdursa bölməni bloklamır: ilkin statik kursları göstərir, bazanı arxa planda doldurur. */
+function timeout(ms: number): Promise<null> {
+  return new Promise((resolve) => setTimeout(() => resolve(null), ms))
+}
+
+/**
+ * Keş doludursa dərhal qaytarır.
+ * Boşdursa bazanı qısa müddət gözləyir: cavab gəlsə real kurslar göstərilir,
+ * gəlməsə statik siyahı ilə açılır və baza arxa planda doldurulur.
+ */
 async function getCourses(): Promise<CourseData[]> {
   const entry = cacheState.entry
 
@@ -116,11 +132,16 @@ async function getCourses(): Promise<CourseData[]> {
     return entry.value
   }
 
-  void refreshCourses().catch((error) => {
+  const pending = refreshCourses()
+
+  // Gözləmə bitəndən sonra gələ biləcək xəta işlənməmiş qalmasın
+  pending.catch((error) => {
     console.error("CourseSection background refresh failed:", error)
   })
 
-  return sortByOrder(cleanCourses(coursesData))
+  const fresh = await Promise.race([pending.catch(() => null), timeout(COLD_WAIT_MS)])
+
+  return fresh ?? sortByOrder(cleanCourses(coursesData))
 }
 
 export default async function CourseSection() {
@@ -162,30 +183,15 @@ export default async function CourseSection() {
           </Link>
         </div>
 
-        {/* Error state: baza cavab vermədi */}
-        {courses === null && (
-          <div className="flex flex-col items-center gap-4 rounded-[2rem] border border-slate-200/80 bg-white/80 p-10 text-center shadow-sm">
-            <p className="text-sm text-slate-600 sm:text-base">
-              Kurslar yüklənmədi. Bir neçə saniyə sonra səhifəni yeniləyin.
-            </p>
-            <a
-              href="/"
-              className="rounded-full bg-slate-950 px-6 py-3 text-xs font-bold text-white transition hover:bg-slate-800"
-            >
-              Səhifəni yenilə
-            </a>
-          </div>
-        )}
-
         {/* Empty state */}
-        {courses !== null && courses.length === 0 && (
+        {courses.length === 0 && (
           <div className="rounded-[2rem] border border-slate-200/80 bg-white/80 p-10 text-center text-sm text-slate-600 shadow-sm sm:text-base">
             Hələ kurs əlavə edilməyib.
           </div>
         )}
 
         {/* Course Cards Grid */}
-        {courses !== null && courses.length > 0 && (
+        {courses.length > 0 && (
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {courses.map((course, idx) => {
               const tags = safeTags(course)
@@ -204,7 +210,7 @@ export default async function CourseSection() {
                       fill
                       sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                       priority={idx < 4}
-                      unoptimized={!isLocalImage(imageSrc)}
+                      unoptimized={!shouldOptimize(imageSrc)}
                       className="object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     {/* Number badge */}
