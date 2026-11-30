@@ -1,5 +1,6 @@
 import { coursesData, type Course } from "@/data/courses"
 import { getCollection } from "@/lib/db"
+import { cached } from "@/lib/memoryCache"
 
 // Fields editable from the admin panel; everything else on the detail page comes from data/courses.ts.
 const ADMIN_FIELDS = [
@@ -16,12 +17,14 @@ const ADMIN_FIELDS = [
 ] as const
 
 export async function getLiveCourses(): Promise<any[]> {
-  try {
-    const stored = await getCollection("courses")
-    return stored && stored.length > 0 ? stored : coursesData
-  } catch {
-    return coursesData
-  }
+  return cached("courses", 30_000, async () => {
+    try {
+      const stored = await getCollection("courses")
+      return stored && stored.length > 0 ? stored : coursesData
+    } catch {
+      return coursesData
+    }
+  })
 }
 
 function mergeCourse(base: Course | undefined, live: any): Course {
