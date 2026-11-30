@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { getCollection } from "@/lib/db"
+import { coursesData } from "@/data/courses"
 import { getCourseTags } from "@/lib/courseTags"
 
 interface CourseData {
@@ -22,7 +23,6 @@ interface CourseData {
 
 const COLLECTION_KEY = "courses"
 const CACHE_TTL_MS = 15_000
-const SERVER_WAIT_MS = 3_000
 
 /** order-ə görə düzür; order olmayan kurslar öz yerini saxlayır. */
 function sortByOrder(list: CourseData[]): CourseData[] {
@@ -104,16 +104,11 @@ function refreshCourses(): Promise<CourseData[]> {
   return promise
 }
 
-function timeout(ms: number): Promise<null> {
-  return new Promise((resolve) => setTimeout(() => resolve(null), ms))
-}
-
-/** Keş doludursa dərhal qaytarır; boşdursa ən çox 3 saniyə gözləyir. */
-async function getCourses(): Promise<CourseData[] | null> {
+/** Keş boşdursa bölməni bloklamır: ilkin statik kursları göstərir, bazanı arxa planda doldurur. */
+async function getCourses(): Promise<CourseData[]> {
   const entry = cacheState.entry
 
   if (entry) {
-    // Müddət bitib: köhnəni dərhal göstər, yenisini arxa planda yüklə
     if (Date.now() - entry.at > CACHE_TTL_MS) {
       void refreshCourses().catch(() => {})
     }
@@ -121,17 +116,11 @@ async function getCourses(): Promise<CourseData[] | null> {
     return entry.value
   }
 
-  const pending = refreshCourses()
+  void refreshCourses().catch((error) => {
+    console.error("CourseSection background refresh failed:", error)
+  })
 
-  // Gözləmə bitəndən sonra gələ biləcək xəta işlənməmiş qalmasın
-  pending.catch(() => {})
-
-  try {
-    return await Promise.race([pending, timeout(SERVER_WAIT_MS)])
-  } catch (error) {
-    console.error("CourseSection read failed:", error)
-    return null
-  }
+  return sortByOrder(cleanCourses(coursesData))
 }
 
 export default async function CourseSection() {
