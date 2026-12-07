@@ -4,6 +4,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
+import type { CSSProperties } from "react"
 
 const navItems = [
   { name: "Əsas", href: "/" },
@@ -15,6 +16,117 @@ const navItems = [
   { name: "Əlaqə", href: "/elaqe" },
   { name: "Arxiv", href: "/#arxiv" },
 ]
+
+/* =========================================================
+   YENİ İL DEKORU
+   Söndürmək üçün: SHOW_NEW_YEAR = false
+========================================================= */
+
+const SHOW_NEW_YEAR = true
+
+const snowflakes = [
+  { left: "8%", size: 4, dur: 4.2, delay: 0, drift: 8 },
+  { left: "22%", size: 3, dur: 3.6, delay: 1.1, drift: -6 },
+  { left: "38%", size: 5, dur: 5, delay: 0.4, drift: 10 },
+  { left: "55%", size: 3, dur: 3.9, delay: 2, drift: -8 },
+  { left: "70%", size: 4, dur: 4.6, delay: 0.8, drift: 6 },
+  { left: "85%", size: 3, dur: 3.4, delay: 1.6, drift: -5 },
+  { left: "95%", size: 4, dur: 4.8, delay: 2.4, drift: -9 },
+]
+
+const sparkles = [
+  { top: "18%", left: "62%", delay: "0s" },
+  { top: "58%", left: "90%", delay: "0.9s" },
+  { top: "8%", left: "88%", delay: "1.6s" },
+]
+
+const NewYearDecor = () => (
+  <>
+    {/* Yağan qar (logonun içində qalır) */}
+    <span
+      aria-hidden
+      className="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-full"
+    >
+      {snowflakes.map((flake, i) => (
+        <span
+          key={i}
+          className="ny-snow absolute top-0 rounded-full bg-white opacity-0 shadow-[0_0_6px_2px_rgba(147,197,253,0.8)]"
+          style={
+            {
+              left: flake.left,
+              width: flake.size,
+              height: flake.size,
+              "--dur": `${flake.dur}s`,
+              "--delay": `${flake.delay}s`,
+              "--drift": `${flake.drift}px`,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </span>
+
+    {/* Parıldayan ulduzlar */}
+    {sparkles.map((s, i) => (
+      <span
+        key={i}
+        aria-hidden
+        className="ny-sparkle pointer-events-none absolute z-20 text-[11px] text-amber-400 drop-shadow-[0_0_4px_rgba(251,191,36,0.9)]"
+        style={
+          { top: s.top, left: s.left, "--delay": s.delay } as CSSProperties
+        }
+      >
+        ✦
+      </span>
+    ))}
+
+    {/* Şaxta Baba papağı: U hərfinin üstündə.
+        Mövqe: -left-[3%] / top-[-2%] / w-[46%] */}
+    <svg
+      viewBox="0 0 100 100"
+      aria-hidden
+      className="ny-hat pointer-events-none absolute -left-[3%] top-[-2%] z-20 w-[46%] overflow-visible drop-shadow-[0_3px_3px_rgba(0,0,0,0.25)]"
+    >
+      <defs>
+        <linearGradient id="nyHatRed" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ef4444" />
+          <stop offset="100%" stopColor="#b91c1c" />
+        </linearGradient>
+      </defs>
+
+      {/* Papağın gövdəsi */}
+      <path
+        d="M14 74 C14 40 38 14 70 20 C76 22 80 26 80 30 C70 34 74 54 88 74 Z"
+        fill="url(#nyHatRed)"
+      />
+      {/* Kölgə zolağı */}
+      <path
+        d="M52 24 C46 40 50 58 60 74 L88 74 C74 54 70 34 80 30 C76 26 66 22 52 24 Z"
+        fill="#991b1b"
+        opacity="0.35"
+      />
+
+      {/* Yırğalanan pompon (papağın ucundan asılıb) */}
+      <g className="ny-pompom">
+        <circle cx="84" cy="40" r="10" fill="#fff" stroke="#e5e7eb" />
+        <circle cx="81" cy="37" r="3" fill="#f3f4f6" />
+      </g>
+
+      {/* Ağ kürk haşiyə */}
+      <rect
+        x="8"
+        y="66"
+        width="84"
+        height="20"
+        rx="10"
+        fill="#fff"
+        stroke="#e5e7eb"
+      />
+      <circle cx="22" cy="76" r="2" fill="#e5e7eb" />
+      <circle cx="50" cy="78" r="2" fill="#e5e7eb" />
+      <circle cx="76" cy="75" r="2" fill="#e5e7eb" />
+    </svg>
+  </>
+)
 
 const Navbar = () => {
   const pathname = usePathname()
@@ -86,6 +198,8 @@ const Navbar = () => {
         ${isScrolled ? "pt-2 sm:pt-3" : ""}
       `}
     >
+      {/* overflow-hidden BURADAN götürülüb ki, papaq kəsilməsin.
+          Parıltı xətti öz overflow-hidden qatında saxlanılır. */}
       <nav
         className={`
           relative
@@ -94,7 +208,6 @@ const Navbar = () => {
           max-w-[1840px]
           items-center
           justify-between
-          overflow-hidden
           rounded-[1.4rem]
           border
           px-3
@@ -120,19 +233,20 @@ const Navbar = () => {
         `}
       >
         {/* Decorative shine */}
-        <div
-          className="
-            pointer-events-none
-            absolute
-            inset-x-0
-            top-0
-            h-px
-            bg-gradient-to-r
-            from-transparent
-            via-white
-            to-transparent
-          "
-        />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.4rem]">
+          <div
+            className="
+              absolute
+              inset-x-0
+              top-0
+              h-px
+              bg-gradient-to-r
+              from-transparent
+              via-white
+              to-transparent
+            "
+          />
+        </div>
 
         {/* =========================================
             LOGO
@@ -167,31 +281,36 @@ const Navbar = () => {
             "
           />
 
-          <Image
-            src="/logo.png"
-            width={220}
-            height={220}
-            alt="Uğur Şəxsi İnkişaf Mərkəzi"
-            priority
-            className={`
-              relative
-              object-contain
-              transition-all
-              duration-500
-              group-hover:scale-105
-              group-hover:rotate-2
-              ${
-                isOpen
-                  ? "h-[64px] w-[64px] sm:h-[72px] sm:w-[72px]"
-                  : "h-[102px] w-[102px] sm:h-[114px] sm:w-[114px]"
-              }
-              ${
-                isScrolled
-                  ? "lg:h-[102px] lg:w-[102px]"
-                  : "lg:h-[118px] lg:w-[118px]"
-              }
-            `}
-          />
+          {/* Logo + yeni il dekoru eyni wrapper-də */}
+          <span className="relative inline-flex">
+            <Image
+              src="/logo.png"
+              width={220}
+              height={220}
+              alt="Uğur Şəxsi İnkişaf Mərkəzi"
+              priority
+              className={`
+                relative
+                object-contain
+                transition-all
+                duration-500
+                group-hover:scale-105
+                group-hover:rotate-2
+                ${
+                  isOpen
+                    ? "h-[64px] w-[64px] sm:h-[72px] sm:w-[72px]"
+                    : "h-[102px] w-[102px] sm:h-[114px] sm:w-[114px]"
+                }
+                ${
+                  isScrolled
+                    ? "lg:h-[102px] lg:w-[102px]"
+                    : "lg:h-[118px] lg:w-[118px]"
+                }
+              `}
+            />
+
+            {SHOW_NEW_YEAR && <NewYearDecor />}
+          </span>
         </Link>
 
         {/* =========================================
