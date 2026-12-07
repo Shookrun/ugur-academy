@@ -40,8 +40,38 @@ const sparkles = [
   { top: "8%", left: "88%", delay: "1.6s" },
 ]
 
+/* Animasiyalar komponentin daxilindədir: globals.css-ə heç nə yazmaq lazım deyil */
+const newYearCss = `
+@keyframes ny-hat-bob {
+  0%, 100% { transform: rotate(-16deg) translateY(0); }
+  50% { transform: rotate(-12deg) translateY(-3%); }
+}
+@keyframes ny-pompom-swing {
+  0%, 100% { transform: rotate(-22deg); }
+  50% { transform: rotate(22deg); }
+}
+@keyframes ny-snow-fall {
+  0% { transform: translate3d(0, -20%, 0); opacity: 0; }
+  15% { opacity: 0.95; }
+  100% { transform: translate3d(var(--drift, 10px), 120%, 0); opacity: 0; }
+}
+@keyframes ny-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(90deg); }
+}
+.ny-hat { transform-origin: 20% 90%; animation: ny-hat-bob 3.2s ease-in-out infinite; }
+.ny-pompom { transform-box: view-box; transform-origin: 80px 30px; animation: ny-pompom-swing 1.8s ease-in-out infinite; }
+.ny-snow { animation: ny-snow-fall var(--dur, 4s) linear infinite; animation-delay: var(--delay, 0s); }
+.ny-sparkle { animation: ny-twinkle 2.4s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+@media (prefers-reduced-motion: reduce) {
+  .ny-hat, .ny-pompom, .ny-snow, .ny-sparkle { animation: none; }
+}
+`
+
 const NewYearDecor = () => (
   <>
+    <style>{newYearCss}</style>
+
     {/* Yağan qar (logonun içində qalır) */}
     <span
       aria-hidden
@@ -80,11 +110,11 @@ const NewYearDecor = () => (
     ))}
 
     {/* Şaxta Baba papağı: U hərfinin üstündə.
-        Mövqe: -left-[3%] / top-[-2%] / w-[46%] */}
+        Mövqe: -left-[3%] / top-[12%] / w-[46%] (aşağı salmaq üçün top-ı artır) */}
     <svg
       viewBox="0 0 100 100"
       aria-hidden
-      className="ny-hat pointer-events-none absolute -left-[3%] top-[-2%] z-20 w-[46%] overflow-visible drop-shadow-[0_3px_3px_rgba(0,0,0,0.25)]"
+      className="ny-hat pointer-events-none absolute -left-[3%] top-[12%] z-20 w-[46%] overflow-visible drop-shadow-[0_3px_3px_rgba(0,0,0,0.25)]"
     >
       <defs>
         <linearGradient id="nyHatRed" x1="0" y1="0" x2="1" y2="1">
