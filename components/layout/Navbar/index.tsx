@@ -110,11 +110,11 @@ const NewYearDecor = () => (
     ))}
 
     {/* Şaxta Baba papağı: U hərfinin üstündə.
-        Mövqe: -left-[3%] / top-[12%] / w-[46%] (aşağı salmaq üçün top-ı artır) */}
+        Mövqe: -left-[3%] / top-[6%] / w-[46%] (aşağı salmaq üçün top-ı artır) */}
     <svg
       viewBox="0 0 100 100"
       aria-hidden
-      className="ny-hat pointer-events-none absolute -left-[3%] top-[12%] z-20 w-[46%] overflow-visible drop-shadow-[0_3px_3px_rgba(0,0,0,0.25)]"
+      className="ny-hat pointer-events-none absolute -left-[3%] top-[6%] z-20 w-[46%] overflow-visible drop-shadow-[0_3px_3px_rgba(0,0,0,0.25)]"
     >
       <defs>
         <linearGradient id="nyHatRed" x1="0" y1="0" x2="1" y2="1">
