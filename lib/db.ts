@@ -18,15 +18,35 @@ function getSql(): ReturnType<typeof neon> {
   return globalForDb.dbSql
 }
 
+async function withRetry<T>(operation: () => Promise<T>): Promise<T> {
+  let lastError: unknown
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await operation()
+    } catch (error) {
+      lastError = error
+
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 300 * 2 ** attempt))
+      }
+    }
+  }
+
+  throw lastError
+}
+
 export async function getCollection<T = unknown>(
   key: string,
 ): Promise<T[] | null> {
-  const rows = (await getSql()`
-    SELECT value
-    FROM app_data
-    WHERE key = ${key}
-    LIMIT 1
-  `) as unknown as Array<{ value: unknown }>
+  const rows = (await withRetry(() =>
+    getSql()`
+      SELECT value
+      FROM app_data
+      WHERE key = ${key}
+      LIMIT 1
+    `,
+  )) as unknown as Array<{ value: unknown }>
 
   if (rows.length === 0) return null
 
@@ -39,12 +59,14 @@ export async function setCollection<T = unknown>(
   key: string,
   data: T[],
 ): Promise<void> {
-  await getSql()`
-    INSERT INTO app_data (key, value, updated_at)
-    VALUES (${key}, ${JSON.stringify(data)}::jsonb, now())
-    ON CONFLICT (key)
-    DO UPDATE SET
-      value = EXCLUDED.value,
-      updated_at = now()
-  `
+  await withRetry(() =>
+    getSql()`
+      INSERT INTO app_data (key, value, updated_at)
+      VALUES (${key}, ${JSON.stringify(data)}::jsonb, now())
+      ON CONFLICT (key)
+      DO UPDATE SET
+        value = EXCLUDED.value,
+        updated_at = now()
+    `,
+  )
 }
