@@ -1,4 +1,7 @@
+import { setDefaultResultOrder } from "node:dns"
 import { neon } from "@neondatabase/serverless"
+
+setDefaultResultOrder("ipv4first")
 
 const globalForDb = globalThis as typeof globalThis & {
   dbSql?: ReturnType<typeof neon>
