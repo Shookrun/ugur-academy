@@ -43,16 +43,16 @@ export async function getCollection<T = unknown>(
 ): Promise<T[] | null> {
   await ensureTable()
 
-  const rows = await getSql()`
+  const rows = (await getSql()`
     SELECT value
     FROM app_data
     WHERE key = ${key}
     LIMIT 1
-  `
+  `) as unknown as Array<{ value: unknown }>
 
   if (rows.length === 0) return null
 
-  const value: unknown = rows[0].value
+  const value = rows[0].value
 
   return Array.isArray(value) ? (value as T[]) : []
 }
