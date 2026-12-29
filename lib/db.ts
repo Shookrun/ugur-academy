@@ -2,7 +2,6 @@ import { neon } from "@neondatabase/serverless"
 
 const globalForDb = globalThis as typeof globalThis & {
   dbSql?: ReturnType<typeof neon>
-  dbTableReady?: Promise<void>
 }
 
 function getSql(): ReturnType<typeof neon> {
@@ -19,30 +18,9 @@ function getSql(): ReturnType<typeof neon> {
   return globalForDb.dbSql
 }
 
-function ensureTable(): Promise<void> {
-  if (!globalForDb.dbTableReady) {
-    globalForDb.dbTableReady = getSql()`
-      CREATE TABLE IF NOT EXISTS app_data (
-        key text PRIMARY KEY,
-        value jsonb NOT NULL,
-        updated_at timestamptz NOT NULL DEFAULT now()
-      )
-    `
-      .then(() => undefined)
-      .catch((error) => {
-        globalForDb.dbTableReady = undefined
-        throw error
-      })
-  }
-
-  return globalForDb.dbTableReady
-}
-
 export async function getCollection<T = unknown>(
   key: string,
 ): Promise<T[] | null> {
-  await ensureTable()
-
   const rows = (await getSql()`
     SELECT value
     FROM app_data
@@ -61,8 +39,6 @@ export async function setCollection<T = unknown>(
   key: string,
   data: T[],
 ): Promise<void> {
-  await ensureTable()
-
   await getSql()`
     INSERT INTO app_data (key, value, updated_at)
     VALUES (${key}, ${JSON.stringify(data)}::jsonb, now())
