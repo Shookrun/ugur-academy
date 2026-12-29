@@ -1,51 +1,77 @@
-import { neon } from "@neondatabase/serverless"
 
-// Each admin collection (courses, gallery, ...) is stored as one JSON row in `app_data`.
+import { Pool } from "@neondatabase/serverless"
 
-let sqlClient: ReturnType<typeof neon> | null = null
-let tableReady: Promise<void> | null = null
+const globalForDb = globalThis as typeof globalThis & {
+  dbPool?: Pool
+  dbTableReady?: Promise<void>
+}
 
-function getSql() {
-  if (!sqlClient) {
-    const url = process.env.DATABASE_URL
-    if (!url) throw new Error("DATABASE_URL is not set")
-    sqlClient = neon(url)
+function getPool(): Pool {
+  if (!globalForDb.dbPool) {
+    const connectionString = process.env.DATABASE_URL
+
+    if (!connectionString) {
+      throw new Error("DATABASE_URL is not set")
+    }
+
+    globalForDb.dbPool = new Pool({ connectionString })
   }
-  return sqlClient
+
+  return globalForDb.dbPool
 }
 
 function ensureTable(): Promise<void> {
-  if (!tableReady) {
-    const sql = getSql()
-    tableReady = sql`
-      CREATE TABLE IF NOT EXISTS app_data (
-        key text PRIMARY KEY,
-        value jsonb NOT NULL,
-        updated_at timestamptz NOT NULL DEFAULT now()
-      )
-    `.then(() => undefined)
-    tableReady.catch(() => {
-      tableReady = null
-    })
+  if (!globalForDb.dbTableReady) {
+    globalForDb.dbTableReady = getPool()
+      .query(`
+        CREATE TABLE IF NOT EXISTS app_data (
+          key text PRIMARY KEY,
+          value jsonb NOT NULL,
+          updated_at timestamptz NOT NULL DEFAULT now()
+        )
+      `)
+      .then(() => undefined)
+      .catch((error) => {
+        globalForDb.dbTableReady = undefined
+        throw error
+      })
   }
-  return tableReady
+
+  return globalForDb.dbTableReady
 }
 
-// Returns null when the collection has never been saved (caller decides how to seed it).
-export async function getCollection<T = any>(key: string): Promise<T[] | null> {
+export async function getCollection<T = unknown>(
+  key: string,
+): Promise<T[] | null> {
   await ensureTable()
-  const sql = getSql()
-  const rows = (await sql`SELECT value FROM app_data WHERE key = ${key}`) as { value: T[] }[]
-  if (rows.length === 0) return null
-  return Array.isArray(rows[0].value) ? rows[0].value : null
+
+  const result = await getPool().query(
+    "SELECT value FROM app_data WHERE key = $1",
+    [key],
+  )
+
+  if (result.rows.length === 0) return null
+
+  const value: unknown = result.rows[0].value
+
+  return Array.isArray(value) ? (value as T[]) : null
 }
 
-export async function setCollection<T = any>(key: string, data: T[]): Promise<void> {
+export async function setCollection<T = unknown>(
+  key: string,
+  data: T[],
+): Promise<void> {
   await ensureTable()
-  const sql = getSql()
-  await sql`
-    INSERT INTO app_data (key, value, updated_at)
-    VALUES (${key}, ${JSON.stringify(data)}::jsonb, now())
-    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
-  `
+
+  await getPool().query(
+    `
+      INSERT INTO app_data (key, value, updated_at)
+      VALUES ($1, $2::jsonb, now())
+      ON CONFLICT (key)
+      DO UPDATE SET
+        value = EXCLUDED.value,
+        updated_at = now()
+    `,
+    [JSON.stringify(data)],
+  )
 }
