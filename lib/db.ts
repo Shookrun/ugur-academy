@@ -21,13 +21,13 @@ function getSql(): ReturnType<typeof neon> {
 
 function ensureTable(): Promise<void> {
   if (!globalForDb.dbTableReady) {
-    globalForDb.dbTableReady = getSql()(`
+    globalForDb.dbTableReady = getSql()`
       CREATE TABLE IF NOT EXISTS app_data (
         key text PRIMARY KEY,
         value jsonb NOT NULL,
         updated_at timestamptz NOT NULL DEFAULT now()
       )
-    `)
+    `
       .then(() => undefined)
       .catch((error) => {
         globalForDb.dbTableReady = undefined
@@ -43,10 +43,12 @@ export async function getCollection<T = unknown>(
 ): Promise<T[] | null> {
   await ensureTable()
 
-  const rows = await getSql()(
-    "SELECT value FROM app_data WHERE key = $1 LIMIT 1",
-    [key],
-  )
+  const rows = await getSql()`
+    SELECT value
+    FROM app_data
+    WHERE key = ${key}
+    LIMIT 1
+  `
 
   if (rows.length === 0) return null
 
@@ -61,13 +63,12 @@ export async function setCollection<T = unknown>(
 ): Promise<void> {
   await ensureTable()
 
-  await getSql()(
-    `INSERT INTO app_data (key, value, updated_at)
-     VALUES ($1, $2::jsonb, now())
-     ON CONFLICT (key)
-     DO UPDATE SET
-       value = EXCLUDED.value,
-       updated_at = now()`,
-    [key, JSON.stringify(data)],
-  )
+  await getSql()`
+    INSERT INTO app_data (key, value, updated_at)
+    VALUES (${key}, ${JSON.stringify(data)}::jsonb, now())
+    ON CONFLICT (key)
+    DO UPDATE SET
+      value = EXCLUDED.value,
+      updated_at = now()
+  `
 }
