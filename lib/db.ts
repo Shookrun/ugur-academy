@@ -21,12 +21,12 @@ function getSql(): ReturnType<typeof neon> {
 export async function getCollection<T = unknown>(
   key: string,
 ): Promise<T[] | null> {
-  const rows = (await getSql()\`
+  const rows = (await getSql()`
     SELECT value
     FROM app_data
-    WHERE key = \${key}
+    WHERE key = ${key}
     LIMIT 1
-  \`) as unknown as Array<{ value: unknown }>
+  `) as unknown as Array<{ value: unknown }>
 
   if (rows.length === 0) return null
 
@@ -39,12 +39,12 @@ export async function setCollection<T = unknown>(
   key: string,
   data: T[],
 ): Promise<void> {
-  await getSql()\`
+  await getSql()`
     INSERT INTO app_data (key, value, updated_at)
-    VALUES (\${key}, \${JSON.stringify(data)}::jsonb, now())
+    VALUES (${key}, ${JSON.stringify(data)}::jsonb, now())
     ON CONFLICT (key)
     DO UPDATE SET
       value = EXCLUDED.value,
       updated_at = now()
-  \`
+  `
 }
